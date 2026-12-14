@@ -73,9 +73,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     controller: _pages,
                     onPageChanged: (p) => setState(() => _page = p),
                     children: [
-                      const _WelcomePage(),
-                      const _HowPage(),
-                      _GoalPage(goal: _goal, onChanged: (g) => setState(() => _goal = g)),
+                      const _PageScroll(child: _WelcomePage()),
+                      const _PageScroll(child: _HowPage()),
+                      _PageScroll(child: _GoalPage(goal: _goal, onChanged: (g) => setState(() => _goal = g))),
                     ],
                   ),
                 ),
@@ -99,6 +99,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Centres a page when it fits and scrolls it when it doesn't (small phones,
+/// large system text), so the button below always stays on screen.
+class _PageScroll extends StatelessWidget {
+  const _PageScroll({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 24),
+          child: Center(child: child),
         ),
       ),
     );

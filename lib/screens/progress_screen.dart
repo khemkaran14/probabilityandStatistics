@@ -67,20 +67,16 @@ class ProgressScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.9,
-              children: [
-                _Stat('Total XP', '${s.xp}', Icons.bolt_rounded, AppColors.yellow),
-                _Stat('Streak', '${s.currentStreak} days', Icons.local_fire_department_rounded, AppColors.orange),
-                _Stat(
-                    'Lessons', '${s.completed.length}/${lessonRegistry.length}', Icons.school_rounded, AppColors.green),
-                _Stat('Best streak', '${s.bestStreak} days', Icons.whatshot_rounded, AppColors.pink),
-              ],
+            // Two rows of two; each row is as tall as its tallest tile, so
+            // the tiles grow with large system text instead of clipping.
+            _StatRow(
+              _Stat('Total XP', '${s.xp}', Icons.bolt_rounded, AppColors.yellow),
+              _Stat('Streak', '${s.currentStreak} days', Icons.local_fire_department_rounded, AppColors.orange),
+            ),
+            const SizedBox(height: 12),
+            _StatRow(
+              _Stat('Lessons', '${s.completed.length}/${lessonRegistry.length}', Icons.school_rounded, AppColors.green),
+              _Stat('Best streak', '${s.bestStreak} days', Icons.whatshot_rounded, AppColors.pink),
             ),
             const SizedBox(height: 22),
             const SectionLabel('Last 7 days'),
@@ -100,6 +96,22 @@ class ProgressScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow(this.left, this.right);
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: left), const SizedBox(width: 12), Expanded(child: right)],
       ),
     );
   }

@@ -253,21 +253,31 @@ class LabeledSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700);
-    return Row(
-      children: [
-        Text(left, style: style),
-        Expanded(
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            label: label,
-            onChanged: onChanged,
-          ),
-        ),
-        Text(right, style: style),
-      ],
+    // End labels may wrap but never take more than a quarter of the width
+    // each, so the slider stays usable with large system text.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxLabel = constraints.maxWidth * 0.25;
+        return Row(
+          children: [
+            ConstrainedBox(constraints: BoxConstraints(maxWidth: maxLabel), child: Text(left, style: style)),
+            Expanded(
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                label: label,
+                onChanged: onChanged,
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxLabel),
+              child: Text(right, style: style, textAlign: TextAlign.end),
+            ),
+          ],
+        );
+      },
     );
   }
 }
