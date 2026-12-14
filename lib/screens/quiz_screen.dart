@@ -129,14 +129,18 @@ class _QuizScreenState extends State<QuizScreen> {
             const XpChip(),
           ],
         ),
-        const SizedBox(height: 24),
-        SectionLabel('${widget.title} · question ${_index + 1} of ${_quiz.length}'),
-        const SizedBox(height: 8),
-        Text(q.prompt, style: kDisplay.copyWith(fontSize: 24)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        // The question scrolls with its answers, so long questions and large
+        // system text never push the answers or the button off screen.
         Expanded(
           child: ListView(
+            key: const ValueKey('quiz-scroll'),
+            padding: const EdgeInsets.only(top: 12, bottom: 12),
             children: [
+              SectionLabel('${widget.title} · question ${_index + 1} of ${_quiz.length}'),
+              const SizedBox(height: 8),
+              Text(q.prompt, style: kDisplay.copyWith(fontSize: 24)),
+              const SizedBox(height: 20),
               for (var i = 0; i < q.options.length; i++) ...[
                 _OptionTile(
                   text: q.options[i],
@@ -172,6 +176,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 8),
         BigButton(
           label: _index + 1 < _quiz.length ? 'Next' : 'Finish',
           color: AppColors.green,

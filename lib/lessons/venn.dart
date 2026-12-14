@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:chance/engine/lesson_sim.dart';
 import 'package:chance/engine/lesson_spec.dart';
+import 'package:chance/lessons/kit.dart';
 import 'package:chance/theme/app_theme.dart';
 
 // ---------------------------------------------------------------------------
@@ -266,34 +267,22 @@ class _VennControls extends StatelessWidget {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Text('overlap', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
-              Expanded(
-                child: Slider(
-                  value: sim.separation,
-                  min: 0.08,
-                  max: VennSim.maxSeparation,
-                  divisions: 8,
-                  onChanged: sim.setSeparation,
-                ),
-              ),
-              const Text('apart', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
-            ],
+          LabeledSlider(
+            left: 'overlap',
+            right: 'apart',
+            value: sim.separation,
+            min: 0.08,
+            max: VennSim.maxSeparation,
+            divisions: 8,
+            onChanged: sim.setSeparation,
           ),
-          Row(
+          ControlRow(
             children: [
-              Flexible(
-                child: Text(
-                  sim.mutuallyExclusive ? 'Mutually exclusive!' : 'Overlap: ${(sim.pBoth * 100).toStringAsFixed(1)}%',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+              Text(
+                sim.mutuallyExclusive ? 'Mutually exclusive!' : 'Overlap: ${(sim.pBoth * 100).toStringAsFixed(1)}%',
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              const Spacer(),
-              FilledButton.tonal(
-                onPressed: () => sim.throwMany(500),
-                child: const Text('Throw 500', style: TextStyle(fontWeight: FontWeight.w900)),
-              ),
+              ActionButton('Throw 500', () => sim.throwMany(500)),
             ],
           ),
         ],

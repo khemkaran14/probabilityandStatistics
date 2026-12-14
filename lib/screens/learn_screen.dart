@@ -34,10 +34,17 @@ class LearnScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                   ),
                 ),
-                StreakChip(),
-                SizedBox(width: 8),
-                XpChip(),
-                _ProfileButton(),
+                // Shrinks instead of overflowing with very large system text.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [StreakChip(), SizedBox(width: 8), XpChip(), _ProfileButton()],
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 22),

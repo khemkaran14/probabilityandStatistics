@@ -12677,21 +12677,31 @@ class LabeledSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700);
-    return Row(
-      children: [
-        Text(left, style: style),
-        Expanded(
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            label: label,
-            onChanged: onChanged,
-          ),
-        ),
-        Text(right, style: style),
-      ],
+    // End labels may wrap but never take more than a quarter of the width
+    // each, so the slider stays usable with large system text.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxLabel = constraints.maxWidth * 0.25;
+        return Row(
+          children: [
+            ConstrainedBox(constraints: BoxConstraints(maxWidth: maxLabel), child: Text(left, style: style)),
+            Expanded(
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                label: label,
+                onChanged: onChanged,
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxLabel),
+              child: Text(right, style: style, textAlign: TextAlign.end),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -17057,34 +17067,22 @@ class _VennControls extends StatelessWidget {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Text('overlap', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
-              Expanded(
-                child: Slider(
-                  value: sim.separation,
-                  min: 0.08,
-                  max: VennSim.maxSeparation,
-                  divisions: 8,
-                  onChanged: sim.setSeparation,
-                ),
-              ),
-              const Text('apart', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
-            ],
+          LabeledSlider(
+            left: 'overlap',
+            right: 'apart',
+            value: sim.separation,
+            min: 0.08,
+            max: VennSim.maxSeparation,
+            divisions: 8,
+            onChanged: sim.setSeparation,
           ),
-          Row(
+          ControlRow(
             children: [
-              Flexible(
-                child: Text(
-                  sim.mutuallyExclusive ? 'Mutually exclusive!' : 'Overlap: ${(sim.pBoth * 100).toStringAsFixed(1)}%',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+              Text(
+                sim.mutuallyExclusive ? 'Mutually exclusive!' : 'Overlap: ${(sim.pBoth * 100).toStringAsFixed(1)}%',
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              const Spacer(),
-              FilledButton.tonal(
-                onPressed: () => sim.throwMany(500),
-                child: const Text('Throw 500', style: TextStyle(fontWeight: FontWeight.w900)),
-              ),
+              ActionButton('Throw 500', () => sim.throwMany(500)),
             ],
           ),
         ],
@@ -17302,10 +17300,17 @@ class LearnScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                   ),
                 ),
-                StreakChip(),
-                SizedBox(width: 8),
-                XpChip(),
-                _ProfileButton(),
+                // Shrinks instead of overflowing with very large system text.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [StreakChip(), SizedBox(width: 8), XpChip(), _ProfileButton()],
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 22),
@@ -18323,9 +18328,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     controller: _pages,
                     onPageChanged: (p) => setState(() => _page = p),
                     children: [
-                      const _WelcomePage(),
-                      const _HowPage(),
-                      _GoalPage(goal: _goal, onChanged: (g) => setState(() => _goal = g)),
+                      const _PageScroll(child: _WelcomePage()),
+                      const _PageScroll(child: _HowPage()),
+                      _PageScroll(child: _GoalPage(goal: _goal, onChanged: (g) => setState(() => _goal = g))),
                     ],
                   ),
                 ),
@@ -18349,6 +18354,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Centres a page when it fits and scrolls it when it doesn't (small phones,
+/// large system text), so the button below always stays on screen.
+class _PageScroll extends StatelessWidget {
+  const _PageScroll({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight - 24),
+          child: Center(child: child),
         ),
       ),
     );
@@ -19389,20 +19414,16 @@ class ProgressScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.9,
-              children: [
-                _Stat('Total XP', '${s.xp}', Icons.bolt_rounded, AppColors.yellow),
-                _Stat('Streak', '${s.currentStreak} days', Icons.local_fire_department_rounded, AppColors.orange),
-                _Stat(
-                    'Lessons', '${s.completed.length}/${lessonRegistry.length}', Icons.school_rounded, AppColors.green),
-                _Stat('Best streak', '${s.bestStreak} days', Icons.whatshot_rounded, AppColors.pink),
-              ],
+            // Two rows of two; each row is as tall as its tallest tile, so
+            // the tiles grow with large system text instead of clipping.
+            _StatRow(
+              _Stat('Total XP', '${s.xp}', Icons.bolt_rounded, AppColors.yellow),
+              _Stat('Streak', '${s.currentStreak} days', Icons.local_fire_department_rounded, AppColors.orange),
+            ),
+            const SizedBox(height: 12),
+            _StatRow(
+              _Stat('Lessons', '${s.completed.length}/${lessonRegistry.length}', Icons.school_rounded, AppColors.green),
+              _Stat('Best streak', '${s.bestStreak} days', Icons.whatshot_rounded, AppColors.pink),
             ),
             const SizedBox(height: 22),
             const SectionLabel('Last 7 days'),
@@ -19422,6 +19443,22 @@ class ProgressScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StatRow extends StatelessWidget {
+  const _StatRow(this.left, this.right);
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: left), const SizedBox(width: 12), Expanded(child: right)],
       ),
     );
   }
@@ -19698,14 +19735,18 @@ class _QuizScreenState extends State<QuizScreen> {
             const XpChip(),
           ],
         ),
-        const SizedBox(height: 24),
-        SectionLabel('${widget.title} · question ${_index + 1} of ${_quiz.length}'),
-        const SizedBox(height: 8),
-        Text(q.prompt, style: kDisplay.copyWith(fontSize: 24)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        // The question scrolls with its answers, so long questions and large
+        // system text never push the answers or the button off screen.
         Expanded(
           child: ListView(
+            key: const ValueKey('quiz-scroll'),
+            padding: const EdgeInsets.only(top: 12, bottom: 12),
             children: [
+              SectionLabel('${widget.title} · question ${_index + 1} of ${_quiz.length}'),
+              const SizedBox(height: 8),
+              Text(q.prompt, style: kDisplay.copyWith(fontSize: 24)),
+              const SizedBox(height: 20),
               for (var i = 0; i < q.options.length; i++) ...[
                 _OptionTile(
                   text: q.options[i],
@@ -19741,6 +19782,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 8),
         BigButton(
           label: _index + 1 < _quiz.length ? 'Next' : 'Finish',
           color: AppColors.green,
@@ -19907,7 +19949,7 @@ class _OptionTile extends StatelessWidget {
 }
 
 // ===== lib/screens/settings_screen.dart =====
-const String kAppVersion = '1.6.1';
+const String kAppVersion = '1.6.2';
 
 const String kShareAppText = 'I\'m learning probability & statistics with Chance: '
     'short animated lessons that show why the formulas work. Try it!';

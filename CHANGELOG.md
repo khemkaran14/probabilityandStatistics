@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.2
+
+- Fix: on phones with larger system text, bottom buttons and text were cut
+  off:
+  - welcome pages: the Continue button and "Sign in" link were pushed off
+    screen; the pages now scroll
+  - quizzes: long questions pushed the answers and Next/Finish button off
+    screen; the question now scrolls with its answers
+  - slider labels in lessons, the Venn diagram controls, the Progress tiles
+    and the home header no longer overflow
+- New test: every lesson, quiz and screen at 130% and 200% text on a 360 dp
+  phone with a gesture bar, with no layout errors
+- 440 tests
+
 ## 1.6.1
 
 - Fix: buying the unlock could spin forever. Google Play reports some
